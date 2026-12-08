@@ -26,12 +26,40 @@
   .msg.ok { border-left-color:var(--moss); }
   .err { color:var(--blood); font-weight:600; }
   input.bad { border-color:var(--blood); box-shadow:0 0 0 2px var(--blood); }
+  .pickbox { position:relative; }
+  .suggest { position:absolute; z-index:5; left:0; right:0; top:100%; margin:2px 0 0; padding:0; list-style:none; background:#fff; border:1px solid #8d948c; border-radius:4px; max-height:18rem; overflow-y:auto; box-shadow:0 6px 18px rgba(0,0,0,.18); }
+  .suggest[hidden] { display:none; }
+  .suggest li { padding:.5rem .7rem; cursor:pointer; border-top:1px solid #e1e4df; }
+  .suggest li:first-child { border-top:0; }
+  .suggest li[aria-selected="true"], .suggest li:hover { background:#e4e9e2; }
+  .suggest li.none { cursor:default; color:#4b524c; }
+  .suggest .nm { font-weight:600; }
+  .suggest .ds { display:block; color:#4b524c; font-size:.9rem; }
+  .info { margin:.35rem 0 0; font-size:.95rem; color:#4b524c; min-height:1.2em; }
+  .info.warn { color:var(--blood); font-weight:600; }
+  .site-nav { background:#1d2126; }
+  .site-nav ul { display:flex; flex-wrap:wrap; gap:.3rem 1.4rem; list-style:none; margin:0 auto; max-width:900px; padding:.75rem 1.25rem; }
+  .site-nav a { color:#eef0ec; text-decoration:none; font:600 1rem "Source Sans 3","Segoe UI",system-ui,Helvetica,Arial,sans-serif; }
+  .site-nav li:first-child a { font:400 1.15rem "Abril Fatface",Georgia,serif; }
+  .site-nav a:hover { text-decoration:underline; text-underline-offset:4px; }
+  .site-nav a[aria-current="page"] { text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:2px; }
+  .site-nav a:focus-visible { outline:3px solid #eef0ec; outline-offset:3px; }
 </style>
 </head>
 <body>
+  <nav class="site-nav" aria-label="Bucket Kickers 2027">
+    <ul>
+      <li><a href="2027.html">Bucket Kickers 2027</a></li>
+      <li><a href="BucketKickers2027-Rules.html">Rules</a></li>
+      <li><a href="BucketKickers2027-Form.html" aria-current="page">Submit picks</a></li>
+      <li><a href="BucketKickers2027-Picks.html">Everyone's picks</a></li>
+      <li><a href="BucketKickers2027-Scoreboard.html">Scoreboard</a></li>
+    </ul>
+  </nav>
 <main>
   <h1>Bucket Kickers 2027</h1>
-  <p>Fill in up to 16 picks. You can leave any pick blank. Picks lock at the deadline, and nobody can be on your list twice.</p>
+  <p>Fill in up to 16 picks. You can leave any pick blank. Each person can be on only one player's list, so if someone you pick is already taken, the Chief Undertaker will contact you for a backup. Picks lock once all conflicts are resolved.</p>
+  <p class="hint">Start typing a name and choose a match from the list to see their birthdate and age on January 1, 2027. You can also type a name in by hand.</p>
   <p class="hint" id="deadline"></p>
 
   <form id="f" novalidate>
@@ -68,6 +96,169 @@ const CATS = [
 const $ = id => document.getElementById(id);
 const catsEl = $("cats"), out = $("out"), go = $("go");
 
+
+// ---- Wikidata lookup: birthdate and age on Jan 1 ----
+const AS_OF = { y: 2027, m: 1, d: 1 };
+const AS_OF_TEXT = "Jan 1, " + AS_OF.y;
+const WD_API = "https://www.wikidata.org/w/api.php";
+
+async function wd(params) {
+  const u = new URL(WD_API);
+  Object.entries(Object.assign({ format: "json", origin: "*" }, params)).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u);
+  if (!r.ok) throw new Error("status " + r.status);
+  return r.json();
+}
+
+function readTime(claims) {
+  const c = (claims || []).find(x => x.rank !== "deprecated" && x.mainsnak && x.mainsnak.datavalue);
+  if (!c) return null;
+  const v = c.mainsnak.datavalue.value;
+  const m = /^([+-])(\d+)-(\d\d)-(\d\d)/.exec(v.time || "");
+  if (!m) return null;
+  return { y: (m[1] === "-" ? -1 : 1) * Number(m[2]), m: Number(m[3]), d: Number(m[4]), prec: v.precision };
+}
+
+function fmtDate(t) {
+  if (t.prec >= 11) return new Date(Date.UTC(t.y, t.m - 1, t.d)).toLocaleDateString([], { dateStyle: "long", timeZone: "UTC" });
+  if (t.prec === 10) return new Date(Date.UTC(t.y, t.m - 1, 1)).toLocaleDateString([], { year: "numeric", month: "long", timeZone: "UTC" });
+  return String(t.y);
+}
+
+// Returns [youngestPossibleAge, oldestPossibleAge] on Jan 1 of the pool year.
+function ageRange(t) {
+  const base = AS_OF.y - t.y;
+  if (t.prec >= 11) { const a = base - ((t.m > 1 || (t.m === 1 && t.d > 1)) ? 1 : 0); return [a, a]; }
+  if (t.prec === 10) return t.m > 1 ? [base - 1, base - 1] : [base - 1, base];
+  return [base - 1, base];
+}
+
+function describe(person) {
+  if (!person.born) return { text: "Birth date not found. Type the name and the Chief Undertaker will look it up.", meta: "", warn: false };
+  const [lo, hi] = ageRange(person.born);
+  const age = lo === hi ? String(lo) : lo + " or " + hi;
+  let text = "Born " + fmtDate(person.born) + " \u00b7 " + age + " on " + AS_OF_TEXT;
+  let meta = "born " + fmtDate(person.born) + ", age " + age + " on " + AS_OF_TEXT;
+  let warn = false;
+  if (person.died) {
+    text += ". Already deceased (" + fmtDate(person.died) + "), so this pick can't score.";
+    meta += ", ALREADY DECEASED " + fmtDate(person.died);
+    warn = true;
+  }
+  return { text, meta, warn };
+}
+
+async function searchPeople(q) {
+  const s = await wd({ action: "wbsearchentities", search: q, language: "en", uselang: "en", type: "item", limit: 12 });
+  const ids = (s.search || []).map(x => x.id);
+  if (!ids.length) return [];
+  const e = await wd({ action: "wbgetentities", ids: ids.join("|"), props: "claims|labels|descriptions", languages: "en" });
+  const people = [];
+  ids.forEach(id => {
+    const ent = (e.entities || {})[id];
+    if (!ent || !ent.claims) return;
+    const human = (ent.claims.P31 || []).some(c => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value && c.mainsnak.datavalue.value.id === "Q5");
+    if (!human) return;
+    people.push({
+      qid: id,
+      name: ent.labels && ent.labels.en ? ent.labels.en.value : id,
+      desc: ent.descriptions && ent.descriptions.en ? ent.descriptions.en.value : "",
+      born: readTime(ent.claims.P569),
+      died: readTime(ent.claims.P570)
+    });
+  });
+  return people.slice(0, 7);
+}
+
+function attachLookup(inp, list, info) {
+  let timer = null, seq = 0, items = [], active = -1;
+  inp.setAttribute("role", "combobox");
+  inp.setAttribute("aria-autocomplete", "list");
+  inp.setAttribute("aria-expanded", "false");
+  inp.setAttribute("aria-controls", list.id);
+  inp.setAttribute("autocomplete", "off");
+
+  const setInfo = (text, warn) => { info.textContent = text || ""; info.className = "info" + (warn ? " warn" : ""); };
+  const close = () => { list.hidden = true; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); active = -1; };
+  const clearSelection = () => { delete inp.dataset.qid; delete inp.dataset.meta; };
+
+  function mark(i) {
+    active = i;
+    [...list.children].forEach((li, n) => li.setAttribute("aria-selected", n === i ? "true" : "false"));
+    if (i >= 0 && list.children[i]) { inp.setAttribute("aria-activedescendant", list.children[i].id); list.children[i].scrollIntoView({ block: "nearest" }); }
+  }
+
+  function choose(person) {
+    inp.value = person.name;
+    inp.dataset.qid = person.qid;
+    const d = describe(person);
+    inp.dataset.meta = d.meta + ", " + person.qid;
+    setInfo(d.text, d.warn);
+    close();
+  }
+
+  function render(people, note) {
+    items = people;
+    list.innerHTML = "";
+    if (note) {
+      const li = document.createElement("li");
+      li.className = "none"; li.textContent = note; li.setAttribute("role", "option");
+      list.appendChild(li);
+    }
+    people.forEach((p, n) => {
+      const li = document.createElement("li");
+      li.id = list.id + "_" + n;
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p.name + (p.born ? " (b. " + p.born.y + ")" : "");
+      const ds = document.createElement("span"); ds.className = "ds"; ds.textContent = p.desc || "No description";
+      li.append(nm, ds);
+      li.addEventListener("mousedown", ev => { ev.preventDefault(); choose(p); });
+      list.appendChild(li);
+    });
+    list.hidden = false;
+    inp.setAttribute("aria-expanded", "true");
+    active = -1;
+  }
+
+  inp.addEventListener("input", () => {
+    clearSelection();
+    setInfo("");
+    clearTimeout(timer);
+    const q = inp.value.trim();
+    if (q.length < 2) { close(); return; }
+    timer = setTimeout(async () => {
+      const mine = ++seq;
+      try {
+        const people = await searchPeople(q);
+        if (mine !== seq) return;
+        if (!people.length) render([], "No matching people found. You can keep the name as typed.");
+        else render(people);
+      } catch (err) {
+        if (mine !== seq) return;
+        render([], "Lookup unavailable right now. You can still type the name.");
+      }
+    }, 300);
+  });
+
+  inp.addEventListener("keydown", ev => {
+    if (list.hidden) return;
+    const n = list.querySelectorAll("li:not(.none)").length;
+    if (ev.key === "ArrowDown") { ev.preventDefault(); mark(Math.min(n - 1, active + 1)); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); mark(Math.max(0, active - 1)); }
+    else if (ev.key === "Enter" && active >= 0) { ev.preventDefault(); choose(items[active]); }
+    else if (ev.key === "Escape") { close(); }
+  });
+
+  inp.addEventListener("blur", () => {
+    setTimeout(() => {
+      close();
+      if (inp.value.trim() && !inp.dataset.qid) setInfo("Typed by hand, so no birthdate yet. Choose a match from the list to add one.");
+    }, 150);
+  });
+}
+// ---- end lookup ----
+
 CATS.forEach((c, ci) => {
   const fs = document.createElement("fieldset");
   const lg = document.createElement("legend");
@@ -84,11 +275,24 @@ CATS.forEach((c, ci) => {
     const lab = document.createElement("label");
     lab.htmlFor = id;
     lab.textContent = c.n > 1 ? "Pick " + (i + 1) : "Your pick";
+    const box = document.createElement("div");
+    box.className = "pickbox";
     const inp = document.createElement("input");
     inp.id = id;
     inp.dataset.cat = c.label;
     inp.className = "pick";
-    fs.append(lab, inp);
+    const list = document.createElement("ul");
+    list.className = "suggest";
+    list.id = id + "_list";
+    list.hidden = true;
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", "Matching people");
+    const info = document.createElement("p");
+    info.className = "info";
+    info.setAttribute("aria-live", "polite");
+    box.append(inp, list, info);
+    fs.append(lab, box);
+    attachLookup(inp, list, info);
   }
   catsEl.appendChild(fs);
 });
@@ -115,7 +319,8 @@ $("f").addEventListener("submit", async e => {
   e.preventDefault();
   document.querySelectorAll(".bad").forEach(x => x.classList.remove("bad"));
   const name = $("pname").value.trim(), email = $("pemail").value.trim();
-  const picks = [...document.querySelectorAll(".pick")].map(i => ({ el: i, cat: i.dataset.cat, name: i.value.trim() }));
+  const picks = [...document.querySelectorAll(".pick")].map(i => ({ el: i, cat: i.dataset.cat, name: i.value.trim(), qid: i.dataset.qid || "", meta: i.dataset.meta || "" }));
+  const pickText = p => p.name ? p.name + " (" + (p.meta || "birth date unknown") + ")" : "(blank)";
 
   if (!name) {
     $("pname").classList.add("bad");
@@ -123,8 +328,10 @@ $("f").addEventListener("submit", async e => {
   }
   const seen = {}, dupes = [];
   picks.filter(p => p.name).forEach(p => {
-    const k = p.name.toLowerCase().replace(/\s+/g, " ");
-    if (seen[k]) { dupes.push(p, seen[k]); } else { seen[k] = p; }
+    const keys = [p.name.toLowerCase().replace(/\s+/g, " ")];
+    if (p.qid) keys.push(p.qid);
+    const hit = keys.map(k => seen[k]).find(Boolean);
+    if (hit) { dupes.push(p, hit); } else { keys.forEach(k => { seen[k] = p; }); }
   });
   if (dupes.length) {
     dupes.forEach(d => d.el.classList.add("bad"));
@@ -132,11 +339,11 @@ $("f").addEventListener("submit", async e => {
   }
 
     const text = "Bucket Kickers 2027 picks for " + name + " (" + email + ")\n\n" +
-    CATS.map(c => c.label + ":\n" + picks.filter(p => p.cat === c.label).map(p => "  - " + (p.name || "(blank)")).join("\n")).join("\n\n");
+    CATS.map(c => c.label + ":\n" + picks.filter(p => p.cat === c.label).map(p => "  - " + pickText(p)).join("\n")).join("\n\n");
 
   const flat = { _subject: "Bucket Kickers 2027 picks: " + name, Player: name, Email: email || "(not given)" };
   if (email) flat._replyto = email;
-  CATS.forEach(c => { flat[c.label] = picks.filter(p => p.cat === c.label).map(p => p.name || "(blank)").join(", "); });
+  CATS.forEach(c => { flat[c.label] = picks.filter(p => p.cat === c.label).map(pickText).join("; "); });
 
   if (FORM_ENDPOINT) {
     go.disabled = true;
@@ -145,7 +352,7 @@ $("f").addEventListener("submit", async e => {
       if (!r.ok) throw new Error("status " + r.status);
       show("Picks received. Good luck, " + name + ".", true);
     } catch (err) {
-      show("Your picks did not go through (" + err.message + "). Please try again or email them to the commissioner.", false);
+      show("Your picks did not go through (" + err.message + "). Please try again or email them to the Chief Undertaker.", false);
       go.disabled = false;
     }
   } else {

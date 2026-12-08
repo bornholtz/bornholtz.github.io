@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bucket Kickers 2027: Everyone's Picks</title>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --granite:#d8dbd7; --slab:#eef0ec; --ink:#1d2126; --moss:#3b5645; --blood:#7b1e2c; --rule:#b5bab4;
+    --display:"Abril Fatface",Georgia,serif; --body:"Source Sans 3","Segoe UI",system-ui,Helvetica,Arial,sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--granite); color:var(--ink); font:1.0625rem/1.55 var(--body); }
+  main { max-width:900px; margin:0 auto; padding:2.5rem 1.25rem 4rem; }
+  h1 { font:400 clamp(2rem,7vw,3rem)/1.1 var(--display); margin:0 0 .5rem; }
+  h3 { font:400 1.1rem var(--display); color:var(--moss); margin:1rem 0 .25rem; }
+  p { margin:0 0 1rem; }
+  .hint { color:#4b524c; font-size:.95rem; }
+  .locked { background:var(--slab); border-left:5px solid var(--blood); border-radius:0 6px 6px 0; padding:1.1rem 1.25rem; margin-top:1.5rem; }
+  .locked strong { font:400 1.4rem var(--display); display:block; margin-bottom:.25rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:1rem; margin-top:1.5rem; }
+  .card { background:var(--slab); border:1px solid var(--rule); border-radius:6px; padding:1rem 1.1rem 1.1rem; }
+  .card h2 { font:400 1.5rem/1.15 var(--display); margin:0 0 .25rem; }
+  .card ul { list-style:none; margin:0; padding:0; }
+  .card li { padding:.15rem 0; }
+  .blank { color:#4b524c; font-style:italic; }
+  .site-nav { background:#1d2126; }
+  .site-nav ul { display:flex; flex-wrap:wrap; gap:.3rem 1.4rem; list-style:none; margin:0 auto; max-width:900px; padding:.75rem 1.25rem; }
+  .site-nav a { color:#eef0ec; text-decoration:none; font:600 1rem "Source Sans 3","Segoe UI",system-ui,Helvetica,Arial,sans-serif; }
+  .site-nav li:first-child a { font:400 1.15rem "Abril Fatface",Georgia,serif; }
+  .site-nav a:hover { text-decoration:underline; text-underline-offset:4px; }
+  .site-nav a[aria-current="page"] { text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:2px; }
+  .site-nav a:focus-visible { outline:3px solid #eef0ec; outline-offset:3px; }
+</style>
+</head>
+<body>
+  <nav class="site-nav" aria-label="Bucket Kickers 2027">
+    <ul>
+      <li><a href="2027.html">Bucket Kickers 2027</a></li>
+      <li><a href="BucketKickers2027-Rules.html">Rules</a></li>
+      <li><a href="BucketKickers2027-Form.html">Submit picks</a></li>
+      <li><a href="BucketKickers2027-Picks.html" aria-current="page">Everyone's picks</a></li>
+      <li><a href="BucketKickers2027-Scoreboard.html">Scoreboard</a></li>
+    </ul>
+  </nav>
+<main>
+  <h1>Everyone's Picks</h1>
+  <p class="hint" id="sub"></p>
+  <div id="out"></div>
+</main>
+
+<!-- Loads the picks. Until you upload picks-2027.js, this page stays locked. -->
+<script src="picks-2027.js"></script>
+<script>
+const CATS = [
+  "Hollywood Heavyweights",
+  "Hall of Famers (or Hall of Lamers)",
+  "Never Elected Again",
+  "Bye Bye Billionaire",
+  "Reality Check",
+  "Wild Cards",
+  "Nepo Baby"
+];
+
+const players = Array.isArray(window.PLAYERS) ? window.PLAYERS : [];
+const out = document.getElementById("out");
+const mk = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+
+if (!players.length) {
+  const box = mk("div", undefined, "locked");
+  box.append(mk("strong", "Picks are sealed"), mk("span", "Everyone's picks will appear here once entries are closed and all conflicts are resolved. No peeking."));
+  out.appendChild(box);
+} else {
+  document.getElementById("sub").textContent = players.length + (players.length === 1 ? " player" : " players") + ", listed alphabetically.";
+  const grid = mk("div", undefined, "grid");
+  [...players].sort((a, b) => a.name.localeCompare(b.name)).forEach(p => {
+    const card = mk("section", undefined, "card");
+    card.appendChild(mk("h2", p.name));
+    const cats = CATS.concat([...new Set(p.picks.map(x => x.cat))].filter(c => !CATS.includes(c)));
+    cats.forEach(c => {
+      const list = p.picks.filter(x => x.cat === c);
+      if (!list.length) return;
+      card.appendChild(mk("h3", c));
+      const ul = mk("ul");
+      list.forEach(x => ul.appendChild(mk("li", x.name || "(blank)", x.name ? "" : "blank")));
+      card.appendChild(ul);
+    });
+    grid.appendChild(card);
+  });
+  out.appendChild(grid);
+}
+</script>
+</body>
+</html>

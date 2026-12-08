@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bucket Kickers 2027: Official Rules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --granite: #d8dbd7;
+    --slab: #eef0ec;
+    --ink: #1d2126;
+    --moss: #3b5645;
+    --blood: #7b1e2c;
+    --rule: #b5bab4;
+    --display: "Abril Fatface", Georgia, "Times New Roman", serif;
+    --body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--granite);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 4rem;
+  }
+  header {
+    background: var(--ink);
+    color: var(--slab);
+    padding: 2.5rem 1.75rem 2rem;
+    border-radius: 120px 120px 6px 6px;
+    text-align: center;
+  }
+  header h1 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(2.4rem, 8vw, 4rem);
+    line-height: 1.05;
+    margin: 1rem 0 0.5rem;
+    letter-spacing: 0.01em;
+  }
+  header p {
+    margin: 0 auto;
+    max-width: 34rem;
+    color: #c9cdc8;
+  }
+  h2 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 1.9rem;
+    margin: 3rem 0 0.75rem;
+    color: var(--moss);
+  }
+  p { margin: 0 0 1rem; max-width: 66ch; }
+  .table-wrap { overflow-x: auto; background: var(--slab); border: 1px solid var(--rule); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; min-width: 440px; }
+  th, td { text-align: left; padding: 0.7rem 1rem; vertical-align: top; }
+  thead th { border-bottom: 2px solid var(--ink); font-weight: 700; }
+  tbody tr + tr td, tbody tr + tr th { border-top: 1px solid var(--rule); }
+  tbody th { font-weight: 600; }
+  td.count { font-family: var(--display); font-size: 1.6rem; line-height: 1; width: 4rem; color: var(--blood); }
+  tfoot td { border-top: 2px solid var(--ink); font-weight: 700; }
+  .note {
+    background: var(--slab);
+    border-left: 5px solid var(--blood);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0 0;
+    border-radius: 0 6px 6px 0;
+  }
+  ol.rules { padding-left: 1.4rem; margin: 0; }
+  ol.rules li { margin-bottom: 0.7rem; padding-left: 0.2rem; max-width: 66ch; }
+  ol.rules li::marker { color: var(--blood); font-weight: 700; }
+  footer { margin-top: 3rem; color: #4b524c; font-size: 0.95rem; }
+  @media (max-width: 520px) {
+    header { border-radius: 70px 70px 6px 6px; padding: 2rem 1.25rem 1.5rem; }
+    th, td { padding: 0.6rem 0.75rem; }
+  }
+  .site-nav { background:#1d2126; }
+  .site-nav ul { display:flex; flex-wrap:wrap; gap:.3rem 1.4rem; list-style:none; margin:0 auto; max-width:900px; padding:.75rem 1.25rem; }
+  .site-nav a { color:#eef0ec; text-decoration:none; font:600 1rem "Source Sans 3","Segoe UI",system-ui,Helvetica,Arial,sans-serif; }
+  .site-nav li:first-child a { font:400 1.15rem "Abril Fatface",Georgia,serif; }
+  .site-nav a:hover { text-decoration:underline; text-underline-offset:4px; }
+  .site-nav a[aria-current="page"] { text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:2px; }
+  .site-nav a:focus-visible { outline:3px solid #eef0ec; outline-offset:3px; }
+</style>
+</head>
+<body>
+  <nav class="site-nav" aria-label="Bucket Kickers 2027">
+    <ul>
+      <li><a href="2027.html">Bucket Kickers 2027</a></li>
+      <li><a href="BucketKickers2027-Rules.html" aria-current="page">Rules</a></li>
+      <li><a href="BucketKickers2027-Form.html">Submit picks</a></li>
+      <li><a href="BucketKickers2027-Picks.html">Everyone's picks</a></li>
+      <li><a href="BucketKickers2027-Scoreboard.html">Scoreboard</a></li>
+    </ul>
+  </nav>
+<main>
+
+  <header>
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3v18M7 8h10"/>
+    </svg>
+    <h1>Bucket Kickers 2027</h1>
+    <p>Pick 16 famous people you think won't see 2028. Most points on December 31 wins.</p>
+  </header>
+
+  <h2>Your 16 picks</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Picks</th><th scope="col">Category</th><th scope="col">Who qualifies</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="count">3</td><th scope="row">Hollywood Heavyweights</th><td>Actors and directors</td></tr>
+        <tr><td class="count">3</td><th scope="row">Hall of Famers (or Hall of Lamers)</th><td>Pro athletes and coaches</td></tr>
+        <tr><td class="count">3</td><th scope="row">Never Elected Again</th><td>Politicians, kings, queens and foreign leaders, current or former</td></tr>
+        <tr><td class="count">1</td><th scope="row">Bye Bye Billionaire</th><td>Anyone with a net worth of $1 billion or more</td></tr>
+        <tr><td class="count">1</td><th scope="row">Reality Check</th><td>D-list celebrities and reality show people</td></tr>
+        <tr><td class="count">4</td><th scope="row">Wild Cards</th><td>Anyone famous. No rules, just vibes</td></tr>
+        <tr><td class="count">1</td><th scope="row">Nepo Baby</th><td>The child of someone famous</td></tr>
+      </tbody>
+      <tfoot>
+        <tr><td class="count">16</td><td colspan="2">Total picks per player</td></tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <h2>Scoring</h2>
+  <p>Each pick who dies in 2027 earns <strong>1 point</strong>. Bonus awards are added on top.</p>
+
+  <h2>Bonus points</h2>
+  <p>Every bonus award is worth <strong>+1 point</strong>.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Award</th><th scope="col">How to win it</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">First Blood</th><td>Your pick is the first to die in 2027</td></tr>
+        <tr><th scope="row">Last Gasp</th><td>Your pick dies closest to midnight on December 31</td></tr>
+        <tr><th scope="row">Youngest Casualty</th><td>Your pick is the youngest person to die from any list</td></tr>
+        <tr><th scope="row">Oldest Casualty</th><td>Your pick is the oldest person to die from any list</td></tr>
+        <tr><th scope="row">Birthday Boy/Girl</th><td>Your pick dies within 7 days of their birthday</td></tr>
+        <tr><th scope="row">Gone Too Soon</th><td>Your pick dies before turning 40</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Bonus awards stack, so one death can earn several of them. A pick who dies under 40 earns the 1 point for the death plus 1 bonus point.</p>
+
+  <h2>Ground rules</h2>
+  <ol class="rules">
+    <li><strong>Picks are locked</strong> once all conflicts are resolved, or at the Chief Undertaker's discretion. No changes after that.</li>
+    <li><strong>Each person can be on only one player's list.</strong> If more than one player picks the same person, that's a conflict.</li>
+    <li><strong>Conflicts are settled by entry time.</strong> Every entry received by 11:59 PM Eastern on December 31, 2026 counts as arriving at the same time, and conflicts between those entries are settled by random draw. After that, the earlier entry wins.</li>
+    <li><strong>Lost a conflict?</strong> If you picked someone who was already chosen, the Chief Undertaker will contact you for a backup pick.</li>
+    <li><strong>Choose categories carefully.</strong> If someone fits two, you decide which slot they go in when you submit your list. Once they're in, they stay there.</li>
+    <li><strong>A death only counts</strong> if a reliable news source confirms it.</li>
+    <li><strong>Deaths before the start of 2027</strong> don't count, even if they're reported after January 1.</li>
+    <li><strong>Ties</strong> are settled by the earliest-dying pick on the tied players' lists.</li>
+    <li><strong>The Chief Undertaker's ruling is final.</strong></li>
+  </ol>
+
+  <footer>Bucket Kickers 2027</footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bucket Kickers 2027: Scoreboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --granite:#d8dbd7; --slab:#eef0ec; --ink:#1d2126; --moss:#3b5645; --blood:#7b1e2c; --rule:#b5bab4;
+    --display:"Abril Fatface",Georgia,serif; --body:"Source Sans 3","Segoe UI",system-ui,Helvetica,Arial,sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--granite); color:var(--ink); font:1.0625rem/1.55 var(--body); }
+  main { max-width:820px; margin:0 auto; padding:2.5rem 1.25rem 4rem; }
+  h1 { font:400 clamp(2rem,7vw,3rem)/1.1 var(--display); margin:0 0 .25rem; }
+  h2 { font:400 1.6rem var(--display); color:var(--moss); margin:2.5rem 0 .6rem; }
+  p { margin:0 0 1rem; }
+  .hint { color:#4b524c; font-size:.95rem; }
+  .wrap { overflow-x:auto; background:var(--slab); border:1px solid var(--rule); border-radius:6px; }
+  table { border-collapse:collapse; width:100%; min-width:420px; }
+  th, td { text-align:left; padding:.65rem .9rem; vertical-align:top; }
+  thead th { border-bottom:2px solid var(--ink); }
+  tbody tr + tr > * { border-top:1px solid var(--rule); }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  td.rank { font:400 1.5rem/1 var(--display); color:var(--blood); width:3.2rem; }
+  td.pts { font:400 1.5rem/1 var(--display); }
+  details { background:var(--slab); border:1px solid var(--rule); border-radius:6px; margin-bottom:.6rem; }
+  summary { cursor:pointer; padding:.7rem .9rem; font-weight:600; }
+  summary:focus-visible { outline:3px solid var(--moss); outline-offset:2px; }
+  details ul { list-style:none; margin:0; padding:0 .9rem .8rem; }
+  details li { padding:.3rem 0; border-top:1px solid var(--rule); }
+  .dead { font-weight:600; }
+  .alive { color:#4b524c; }
+  .badge { display:inline-block; font-size:.85rem; font-weight:600; background:var(--ink); color:var(--slab); border-radius:3px; padding:0 .4rem; margin-left:.3rem; }
+  .empty { padding:1rem; color:#4b524c; }
+  .site-nav { background:#1d2126; }
+  .site-nav ul { display:flex; flex-wrap:wrap; gap:.3rem 1.4rem; list-style:none; margin:0 auto; max-width:900px; padding:.75rem 1.25rem; }
+  .site-nav a { color:#eef0ec; text-decoration:none; font:600 1rem "Source Sans 3","Segoe UI",system-ui,Helvetica,Arial,sans-serif; }
+  .site-nav li:first-child a { font:400 1.15rem "Abril Fatface",Georgia,serif; }
+  .site-nav a:hover { text-decoration:underline; text-underline-offset:4px; }
+  .site-nav a[aria-current="page"] { text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:2px; }
+  .site-nav a:focus-visible { outline:3px solid #eef0ec; outline-offset:3px; }
+</style>
+</head>
+<body>
+  <nav class="site-nav" aria-label="Bucket Kickers 2027">
+    <ul>
+      <li><a href="2027.html">Bucket Kickers 2027</a></li>
+      <li><a href="BucketKickers2027-Rules.html">Rules</a></li>
+      <li><a href="BucketKickers2027-Form.html">Submit picks</a></li>
+      <li><a href="BucketKickers2027-Picks.html">Everyone's picks</a></li>
+      <li><a href="BucketKickers2027-Scoreboard.html" aria-current="page">Scoreboard</a></li>
+    </ul>
+  </nav>
+<main>
+  <h1>Bucket Kickers 2027</h1>
+  <p class="hint" id="updated"></p>
+
+  <h2>Standings</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Rank</th><th>Player</th><th class="num">Deaths</th><th class="num">Bonus</th><th class="num">Points</th></tr></thead>
+    <tbody id="board"></tbody>
+  </table></div>
+
+  <h2>Player details</h2>
+  <div id="details"></div>
+
+  <h2>Deaths so far</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Date</th><th>Name</th><th class="num">Age</th><th>Picked by</th></tr></thead>
+    <tbody id="deaths"></tbody>
+  </table></div>
+  <p class="hint" style="margin-top:.75rem">Youngest Casualty, Oldest Casualty and Last Gasp go to the current leader and can change until the year ends. If the top spot is tied, everyone tied gets the bonus.</p>
+</main>
+
+<script src="picks-2027.js"></script>
+<script>
+// ---- Edit the date and the deaths list as the year goes on ----
+const UPDATED = "2027-01-01";
+
+// Players and their picks come from picks-2027.js, which you upload once picks are locked.
+const PLAYERS = Array.isArray(window.PLAYERS) ? window.PLAYERS : [];
+
+// One entry per death. Dates are YYYY-MM-DD. Add "born" so age and birthday bonuses work.
+const DEATHS = [
+  // { name: "Example Actor", died: "2027-03-14", born: "1950-05-02" }
+];
+// -------------------------------------------------
+
+const key = s => s.toLowerCase().replace(/\s+/g, " ").trim();
+const dayMs = 86400000;
+const utc = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+
+function ageAt(born, died) {
+  const b = born.split("-").map(Number), d = died.split("-").map(Number);
+  let a = d[0] - b[0];
+  if (d[1] < b[1] || (d[1] === b[1] && d[2] < b[2])) a--;
+  return a;
+}
+function nearBirthday(born, died) {
+  const b = born.split("-").map(Number), dy = Number(died.slice(0, 4)), t = utc(died);
+  return [dy - 1, dy, dy + 1].some(y => Math.abs(Date.UTC(y, b[1] - 1, b[2]) - t) <= 7 * dayMs);
+}
+
+const dmap = {};
+DEATHS.forEach(d => { d.age = d.born ? ageAt(d.born, d.died) : null; dmap[key(d.name)] = d; });
+
+const first = DEATHS.length ? Math.min(...DEATHS.map(d => utc(d.died))) : null;
+const last = DEATHS.length ? Math.max(...DEATHS.map(d => utc(d.died))) : null;
+const ages = DEATHS.filter(d => d.age !== null).map(d => d.age);
+const youngest = ages.length ? Math.min(...ages) : null;
+const oldest = ages.length ? Math.max(...ages) : null;
+
+function score(pick) {
+  const d = dmap[key(pick.name)];
+  if (!d) return null;
+  const badges = [];
+  if (utc(d.died) === first) badges.push("First Blood");
+  if (utc(d.died) === last) badges.push("Last Gasp");
+  if (d.age !== null && d.age === youngest) badges.push("Youngest Casualty");
+  if (d.age !== null && d.age === oldest) badges.push("Oldest Casualty");
+  if (d.born && nearBirthday(d.born, d.died)) badges.push("Birthday Boy/Girl");
+  if (d.age !== null && d.age < 40) badges.push("Gone Too Soon");
+  return { d, badges, pts: 1 + badges.length, bonus: badges.length };
+}
+
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const row = (cells) => { const tr = document.createElement("tr"); cells.forEach(c => tr.appendChild(c)); return tr; };
+
+const results = PLAYERS.map(p => {
+  const scored = p.picks.map(pk => ({ pick: pk, s: score(pk) }));
+  const deaths = scored.filter(x => x.s).length;
+  const bonus = scored.reduce((n, x) => n + (x.s ? x.s.bonus : 0), 0);
+  return { name: p.name, scored, deaths, bonus, pts: deaths + bonus };
+}).sort((a, b) => b.pts - a.pts || b.deaths - a.deaths || a.name.localeCompare(b.name));
+
+$u = document.getElementById("updated");
+$u.textContent = "Last updated " + new Date(utc(UPDATED)).toLocaleDateString([], { dateStyle: "long", timeZone: "UTC" });
+
+const board = document.getElementById("board");
+let rank = 0, prev = null;
+results.forEach((r, i) => {
+  if (prev === null || r.pts !== prev) rank = i + 1;
+  prev = r.pts;
+  board.appendChild(row([el("td", rank, "rank"), el("td", r.name), el("td", r.deaths, "num"), el("td", r.bonus, "num"), el("td", r.pts, "num pts")]));
+});
+if (!results.length) { const t = el("td", "No players yet."); t.colSpan = 5; t.className = "empty"; board.appendChild(row([t])); }
+
+const det = document.getElementById("details");
+results.forEach(r => {
+  const d = el("details"), s = el("summary", r.name + " (" + r.pts + (r.pts === 1 ? " point)" : " points)"));
+  const ul = el("ul");
+  r.scored.forEach(x => {
+    const li = el("li");
+    if (x.s) {
+      li.appendChild(el("span", x.pick.name, "dead"));
+      li.appendChild(document.createTextNode(" died " + new Date(utc(x.s.d.died)).toLocaleDateString([], { dateStyle: "medium", timeZone: "UTC" }) + ", " + x.s.pts + (x.s.pts === 1 ? " point" : " points")));
+      x.s.badges.forEach(b => li.appendChild(el("span", b, "badge")));
+    } else {
+      li.appendChild(el("span", x.pick.name + " (" + x.pick.cat + "): still alive", "alive"));
+    }
+    ul.appendChild(li);
+  });
+  d.append(s, ul);
+  det.appendChild(d);
+});
+
+const dt = document.getElementById("deaths");
+const pickedBy = {};
+PLAYERS.forEach(p => p.picks.forEach(pk => { (pickedBy[key(pk.name)] = pickedBy[key(pk.name)] || []).push(p.name); }));
+[...DEATHS].sort((a, b) => utc(a.died) - utc(b.died)).forEach(d => {
+  dt.appendChild(row([
+    el("td", new Date(utc(d.died)).toLocaleDateString([], { dateStyle: "medium", timeZone: "UTC" })),
+    el("td", d.name),
+    el("td", d.age !== null ? d.age : "?", "num"),
+    el("td", (pickedBy[key(d.name)] || ["Nobody"]).join(", "))
+  ]));
+});
+if (!DEATHS.length) { const t = el("td", "No deaths yet. Give it time."); t.colSpan = 4; t.className = "empty"; dt.appendChild(row([t])); }
+</script>
+</body>
+</html>
