@@ -50,7 +50,7 @@
 
 <script>
 // ---- Settings: edit these ----
-const FORM_ENDPOINT = "https://formsubmit.co/ajax/timbornholtz@gmail.com"; // Emails each submission. If empty, the form opens an email app instead.
+const FORM_ENDPOINT = "https://formsubmit.co/timbornholtz@gmail.com"; // Emails each submission. If empty, the form opens an email app instead.
 const COMMISH_EMAIL = "timbornholtz@gmail.com"; // Only used if FORM_ENDPOINT is empty.
 const DEADLINE = "";                 // e.g. "2027-01-15T23:59:00-05:00". Empty means no deadline.
 // ------------------------------
@@ -137,14 +137,16 @@ $("f").addEventListener("submit", async e => {
   const text = "Bucket Kickers 2027 picks for " + name + " (" + email + ")\n\n" +
     CATS.map(c => c.label + ":\n" + picks.filter(p => p.cat === c.label).map(p => "  - " + p.name).join("\n")).join("\n\n");
 
-  const flat = { _subject: "Bucket Kickers 2027 picks: " + name, _template: "table", _replyto: email, Player: name, Email: email };
+  const flat = { _subject: "Bucket Kickers 2027 picks: " + name, _template: "table", _captcha: "false", _replyto: email, Player: name, Email: email };
   CATS.forEach(c => { flat[c.label] = picks.filter(p => p.cat === c.label).map(p => p.name).join(", "); });
 
   if (FORM_ENDPOINT) {
     go.disabled = true;
     try {
-      const r = await fetch(FORM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(flat) });
-      if (!r.ok) throw new Error("Status " + r.status);
+      // no-cors avoids the browser's preflight check that FormSubmit fails. The reply is opaque, so success can't be confirmed here.
+      const fd = new FormData();
+      Object.keys(flat).forEach(k => fd.append(k, flat[k]));
+      await fetch(FORM_ENDPOINT, { method: "POST", mode: "no-cors", body: fd });
       show("Picks received. Good luck, " + name + ".", true);
     } catch (err) {
       show("Your picks did not go through (" + err.message + "). Please try again or email them to the commissioner.", false);
