@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bucket Kickers 2027: Submit Your Picks</title>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --granite:#d8dbd7; --slab:#eef0ec; --ink:#1d2126; --moss:#3b5645; --blood:#7b1e2c; --rule:#b5bab4;
+    --display:"Abril Fatface",Georgia,serif; --body:"Source Sans 3","Segoe UI",system-ui,Helvetica,Arial,sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--granite); color:var(--ink); font:1.0625rem/1.55 var(--body); }
+  main { max-width:720px; margin:0 auto; padding:2.5rem 1.25rem 4rem; }
+  h1 { font:400 clamp(2rem,7vw,3rem)/1.1 var(--display); margin:0 0 .5rem; }
+  h2 { font:400 1.5rem var(--display); color:var(--moss); margin:0 0 .25rem; }
+  p { margin:0 0 1rem; }
+  .hint { color:#4b524c; font-size:.95rem; margin-bottom:.75rem; }
+  fieldset { border:1px solid var(--rule); background:var(--slab); border-radius:6px; padding:1rem 1.1rem 1.1rem; margin:1.25rem 0; }
+  legend { padding:0 .4rem; }
+  label { display:block; font-weight:600; margin:.6rem 0 .2rem; }
+  input { width:100%; font:inherit; padding:.6rem .7rem; border:1px solid #8d948c; border-radius:4px; background:#fff; color:var(--ink); }
+  input:focus-visible, button:focus-visible { outline:3px solid var(--moss); outline-offset:2px; }
+  button { font:700 1.05rem var(--body); background:var(--ink); color:var(--slab); border:0; border-radius:4px; padding:.8rem 1.6rem; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .msg { margin-top:1rem; padding:.8rem 1rem; border-radius:6px; border-left:5px solid var(--blood); background:var(--slab); }
+  .msg.ok { border-left-color:var(--moss); }
+  .err { color:var(--blood); font-weight:600; }
+  input.bad { border-color:var(--blood); box-shadow:0 0 0 2px var(--blood); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bucket Kickers 2027</h1>
+  <p>Fill in all 16 picks. Picks lock at the deadline, and nobody can be on your list twice.</p>
+  <p class="hint" id="deadline"></p>
+
+  <form id="f" novalidate>
+    <fieldset>
+      <legend>About you</legend>
+      <label for="pname">Your name</label>
+      <input id="pname" autocomplete="name" required>
+      <label for="pemail">Your email</label>
+      <input id="pemail" type="email" autocomplete="email" required>
+    </fieldset>
+    <div id="cats"></div>
+    <button type="submit" id="go">Submit my picks</button>
+    <div id="out" role="status" aria-live="polite"></div>
+  </form>
+</main>
+
+<script>
+// ---- Settings: edit these ----
+const FORM_ENDPOINT = "https://formsubmit.co/ajax/timbornholtz@gmail.com"; // Emails each submission. If empty, the form opens an email app instead.
+const COMMISH_EMAIL = "timbornholtz@gmail.com"; // Only used if FORM_ENDPOINT is empty.
+const DEADLINE = "";                 // e.g. "2027-01-15T23:59:00-05:00". Empty means no deadline.
+// ------------------------------
+
+const CATS = [
+  { label: "Hollywood Heavyweights", n: 3, hint: "Actors and directors" },
+  { label: "Hall of Famers (or Hall of Lamers)", n: 3, hint: "Pro athletes and coaches" },
+  { label: "Never Elected Again", n: 3, hint: "Politicians, kings, queens and foreign leaders, current or former" },
+  { label: "Bye Bye Billionaire", n: 1, hint: "Anyone worth $1 billion or more" },
+  { label: "Reality Check", n: 1, hint: "D-list celebrities and reality show people" },
+  { label: "Wild Cards", n: 4, hint: "Anyone famous" },
+  { label: "Nepo Baby", n: 1, hint: "The child of someone famous" }
+];
+
+const $ = id => document.getElementById(id);
+const catsEl = $("cats"), out = $("out"), go = $("go");
+
+CATS.forEach((c, ci) => {
+  const fs = document.createElement("fieldset");
+  const lg = document.createElement("legend");
+  const h = document.createElement("h2");
+  h.textContent = c.label + " (" + c.n + ")";
+  lg.appendChild(h);
+  fs.appendChild(lg);
+  const hint = document.createElement("p");
+  hint.className = "hint";
+  hint.textContent = c.hint;
+  fs.appendChild(hint);
+  for (let i = 0; i < c.n; i++) {
+    const id = "p" + ci + "_" + i;
+    const lab = document.createElement("label");
+    lab.htmlFor = id;
+    lab.textContent = c.n > 1 ? "Pick " + (i + 1) : "Your pick";
+    const inp = document.createElement("input");
+    inp.id = id;
+    inp.dataset.cat = c.label;
+    inp.className = "pick";
+    inp.required = true;
+    fs.append(lab, inp);
+  }
+  catsEl.appendChild(fs);
+});
+
+if (DEADLINE) {
+  const d = new Date(DEADLINE);
+  $("deadline").textContent = "Deadline: " + d.toLocaleString([], { dateStyle: "full", timeStyle: "short" });
+  if (Date.now() > d.getTime()) {
+    go.disabled = true;
+    out.innerHTML = '<div class="msg">Picks are locked. The deadline has passed.</div>';
+  }
+}
+
+function show(text, ok) {
+  out.innerHTML = "";
+  const d = document.createElement("div");
+  d.className = "msg" + (ok ? " ok" : "");
+  d.textContent = text;
+  out.appendChild(d);
+  d.scrollIntoView({ block: "nearest" });
+}
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  document.querySelectorAll(".bad").forEach(x => x.classList.remove("bad"));
+  const name = $("pname").value.trim(), email = $("pemail").value.trim();
+  const picks = [...document.querySelectorAll(".pick")].map(i => ({ el: i, cat: i.dataset.cat, name: i.value.trim() }));
+
+  const missing = picks.filter(p => !p.name);
+  if (!name || !email || missing.length) {
+    [!name && $("pname"), !email && $("pemail"), ...missing.map(m => m.el)].filter(Boolean).forEach(x => x.classList.add("bad"));
+    return show("Please fill in your name, your email and all 16 picks.", false);
+  }
+  const seen = {}, dupes = [];
+  picks.forEach(p => {
+    const k = p.name.toLowerCase().replace(/\s+/g, " ");
+    if (seen[k]) { dupes.push(p, seen[k]); } else { seen[k] = p; }
+  });
+  if (dupes.length) {
+    dupes.forEach(d => d.el.classList.add("bad"));
+    return show("Each person can only be on your list once. The duplicates are outlined.", false);
+  }
+
+  const payload = { year: 2027, player: name, email, picks: picks.map(p => ({ category: p.cat, name: p.name })) };
+  const text = "Bucket Kickers 2027 picks for " + name + " (" + email + ")\n\n" +
+    CATS.map(c => c.label + ":\n" + picks.filter(p => p.cat === c.label).map(p => "  - " + p.name).join("\n")).join("\n\n");
+
+  const flat = { _subject: "Bucket Kickers 2027 picks: " + name, _template: "table", _replyto: email, Player: name, Email: email };
+  CATS.forEach(c => { flat[c.label] = picks.filter(p => p.cat === c.label).map(p => p.name).join(", "); });
+
+  if (FORM_ENDPOINT) {
+    go.disabled = true;
+    try {
+      const r = await fetch(FORM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(flat) });
+      if (!r.ok) throw new Error("Status " + r.status);
+      show("Picks received. Good luck, " + name + ".", true);
+    } catch (err) {
+      show("Your picks did not go through (" + err.message + "). Please try again or email them to the commissioner.", false);
+      go.disabled = false;
+    }
+  } else {
+    window.location.href = "mailto:" + COMMISH_EMAIL + "?subject=" + encodeURIComponent("Bucket Kickers 2027 picks: " + name) + "&body=" + encodeURIComponent(text);
+    show("Your email app should open with your picks filled in. Send it to lock them in.", true);
+  }
+});
+</script>
+</body>
+</html>
