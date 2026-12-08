@@ -67,8 +67,8 @@
       <legend>About you</legend>
       <label for="pname">Your name</label>
       <input id="pname" autocomplete="name" required>
-      <label for="pemail">Your email</label>
-      <input id="pemail" type="email" autocomplete="email">
+      <label for="pphone">Your cell number</label>
+      <input id="pphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="555-555-5555">
     </fieldset>
     <div id="cats"></div>
     <button type="submit" id="go">Submit my picks</button>
@@ -318,7 +318,7 @@ function show(text, ok) {
 $("f").addEventListener("submit", async e => {
   e.preventDefault();
   document.querySelectorAll(".bad").forEach(x => x.classList.remove("bad"));
-  const name = $("pname").value.trim(), email = $("pemail").value.trim();
+  const name = $("pname").value.trim(), phone = $("pphone").value.trim();
   const picks = [...document.querySelectorAll(".pick")].map(i => ({ el: i, cat: i.dataset.cat, name: i.value.trim(), qid: i.dataset.qid || "", meta: i.dataset.meta || "" }));
   const pickText = p => p.name ? p.name + " (" + (p.meta || "birth date unknown") + ")" : "(blank)";
 
@@ -338,11 +338,10 @@ $("f").addEventListener("submit", async e => {
     return show("Each person can only be on your list once. The duplicates are outlined.", false);
   }
 
-    const text = "Bucket Kickers 2027 picks for " + name + " (" + email + ")\n\n" +
+    const text = "Bucket Kickers 2027 picks for " + name + " (cell: " + (phone || "not given") + ")\n\n" +
     CATS.map(c => c.label + ":\n" + picks.filter(p => p.cat === c.label).map(p => "  - " + pickText(p)).join("\n")).join("\n\n");
 
-  const flat = { _subject: "Bucket Kickers 2027 picks: " + name, Player: name, Email: email || "(not given)" };
-  if (email) flat._replyto = email;
+  const flat = { _subject: "Bucket Kickers 2027 picks: " + name, Player: name, "Cell number": phone || "(not given)" };
   CATS.forEach(c => { flat[c.label] = picks.filter(p => p.cat === c.label).map(pickText).join("; "); });
 
   if (FORM_ENDPOINT) {
