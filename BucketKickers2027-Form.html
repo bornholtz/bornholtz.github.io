@@ -141,10 +141,27 @@ $("f").addEventListener("submit", async e => {
   if (FORM_ENDPOINT) {
     go.disabled = true;
     try {
-      // no-cors avoids the browser's preflight check that FormSubmit fails. The reply is opaque, so success can't be confirmed here.
-      const fd = new FormData();
-      Object.keys(flat).forEach(k => fd.append(k, flat[k]));
-      await fetch(FORM_ENDPOINT, { method: "POST", mode: "no-cors", body: fd });
+      // Submit like a normal HTML form into a hidden iframe. This is FormSubmit's standard method and avoids CORS.
+      await new Promise((resolve, reject) => {
+        const frame = document.createElement("iframe");
+        frame.name = "fs_target";
+        frame.style.display = "none";
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = FORM_ENDPOINT;
+        form.target = "fs_target";
+        form.style.display = "none";
+        Object.keys(flat).forEach(k => {
+          const i = document.createElement("input");
+          i.type = "hidden"; i.name = k; i.value = flat[k];
+          form.appendChild(i);
+        });
+        const timer = setTimeout(() => reject(new Error("no response from the mail service")), 20000);
+        document.body.append(frame, form);
+        form.submit();
+        // Listen after submitting so the iframe's own blank-page load isn't mistaken for the reply.
+        frame.addEventListener("load", () => { clearTimeout(timer); resolve(); });
+      });
       show("Picks received. Good luck, " + name + ".", true);
     } catch (err) {
       show("Your picks did not go through (" + err.message + "). Please try again or email them to the commissioner.", false);
