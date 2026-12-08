@@ -31,7 +31,7 @@
 <body>
 <main>
   <h1>Bucket Kickers 2027</h1>
-  <p>Fill in all 16 picks. Picks lock at the deadline, and nobody can be on your list twice.</p>
+  <p>Fill in up to 16 picks. You can leave any pick blank. Picks lock at the deadline, and nobody can be on your list twice.</p>
   <p class="hint" id="deadline"></p>
 
   <form id="f" novalidate>
@@ -40,7 +40,7 @@
       <label for="pname">Your name</label>
       <input id="pname" autocomplete="name" required>
       <label for="pemail">Your email</label>
-      <input id="pemail" type="email" autocomplete="email" required>
+      <input id="pemail" type="email" autocomplete="email">
     </fieldset>
     <div id="cats"></div>
     <button type="submit" id="go">Submit my picks</button>
@@ -88,7 +88,6 @@ CATS.forEach((c, ci) => {
     inp.id = id;
     inp.dataset.cat = c.label;
     inp.className = "pick";
-    inp.required = true;
     fs.append(lab, inp);
   }
   catsEl.appendChild(fs);
@@ -118,13 +117,12 @@ $("f").addEventListener("submit", async e => {
   const name = $("pname").value.trim(), email = $("pemail").value.trim();
   const picks = [...document.querySelectorAll(".pick")].map(i => ({ el: i, cat: i.dataset.cat, name: i.value.trim() }));
 
-  const missing = picks.filter(p => !p.name);
-  if (!name || !email || missing.length) {
-    [!name && $("pname"), !email && $("pemail"), ...missing.map(m => m.el)].filter(Boolean).forEach(x => x.classList.add("bad"));
-    return show("Please fill in your name, your email and all 16 picks.", false);
+  if (!name) {
+    $("pname").classList.add("bad");
+    return show("Please enter your name so we know whose picks these are.", false);
   }
   const seen = {}, dupes = [];
-  picks.forEach(p => {
+  picks.filter(p => p.name).forEach(p => {
     const k = p.name.toLowerCase().replace(/\s+/g, " ");
     if (seen[k]) { dupes.push(p, seen[k]); } else { seen[k] = p; }
   });
@@ -133,12 +131,12 @@ $("f").addEventListener("submit", async e => {
     return show("Each person can only be on your list once. The duplicates are outlined.", false);
   }
 
-  const payload = { year: 2027, player: name, email, picks: picks.map(p => ({ category: p.cat, name: p.name })) };
-  const text = "Bucket Kickers 2027 picks for " + name + " (" + email + ")\n\n" +
-    CATS.map(c => c.label + ":\n" + picks.filter(p => p.cat === c.label).map(p => "  - " + p.name).join("\n")).join("\n\n");
+    const text = "Bucket Kickers 2027 picks for " + name + " (" + email + ")\n\n" +
+    CATS.map(c => c.label + ":\n" + picks.filter(p => p.cat === c.label).map(p => "  - " + (p.name || "(blank)")).join("\n")).join("\n\n");
 
-  const flat = { _subject: "Bucket Kickers 2027 picks: " + name, _template: "table", _captcha: "false", _replyto: email, Player: name, Email: email };
-  CATS.forEach(c => { flat[c.label] = picks.filter(p => p.cat === c.label).map(p => p.name).join(", "); });
+  const flat = { _subject: "Bucket Kickers 2027 picks: " + name, _template: "table", _captcha: "false", Player: name, Email: email || "(not given)" };
+  if (email) flat._replyto = email;
+  CATS.forEach(c => { flat[c.label] = picks.filter(p => p.cat === c.label).map(p => p.name || "(blank)").join(", "); });
 
   if (FORM_ENDPOINT) {
     go.disabled = true;
