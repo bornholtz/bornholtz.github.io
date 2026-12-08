@@ -50,7 +50,7 @@
 
 <script>
 // ---- Settings: edit these ----
-const FORM_ENDPOINT = "https://formsubmit.co/timbornholtz@gmail.com"; // Emails each submission. If empty, the form opens an email app instead.
+const FORM_ENDPOINT = "https://formspree.io/f/meakowlq"; // Your Formspree form URL. If empty, the form opens an email app instead.
 const COMMISH_EMAIL = "timbornholtz@gmail.com"; // Only used if FORM_ENDPOINT is empty.
 const DEADLINE = "";                 // e.g. "2027-01-15T23:59:00-05:00". Empty means no deadline.
 // ------------------------------
@@ -134,34 +134,15 @@ $("f").addEventListener("submit", async e => {
     const text = "Bucket Kickers 2027 picks for " + name + " (" + email + ")\n\n" +
     CATS.map(c => c.label + ":\n" + picks.filter(p => p.cat === c.label).map(p => "  - " + (p.name || "(blank)")).join("\n")).join("\n\n");
 
-  const flat = { _subject: "Bucket Kickers 2027 picks: " + name, _template: "table", _captcha: "false", Player: name, Email: email || "(not given)" };
+  const flat = { _subject: "Bucket Kickers 2027 picks: " + name, Player: name, Email: email || "(not given)" };
   if (email) flat._replyto = email;
   CATS.forEach(c => { flat[c.label] = picks.filter(p => p.cat === c.label).map(p => p.name || "(blank)").join(", "); });
 
   if (FORM_ENDPOINT) {
     go.disabled = true;
     try {
-      // Submit like a normal HTML form into a hidden iframe. This is FormSubmit's standard method and avoids CORS.
-      await new Promise((resolve, reject) => {
-        const frame = document.createElement("iframe");
-        frame.name = "fs_target";
-        frame.style.display = "none";
-        const form = document.createElement("form");
-        form.method = "POST";
-        form.action = FORM_ENDPOINT;
-        form.target = "fs_target";
-        form.style.display = "none";
-        Object.keys(flat).forEach(k => {
-          const i = document.createElement("input");
-          i.type = "hidden"; i.name = k; i.value = flat[k];
-          form.appendChild(i);
-        });
-        const timer = setTimeout(() => reject(new Error("no response from the mail service")), 20000);
-        document.body.append(frame, form);
-        form.submit();
-        // Listen after submitting so the iframe's own blank-page load isn't mistaken for the reply.
-        frame.addEventListener("load", () => { clearTimeout(timer); resolve(); });
-      });
+      const r = await fetch(FORM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(flat) });
+      if (!r.ok) throw new Error("status " + r.status);
       show("Picks received. Good luck, " + name + ".", true);
     } catch (err) {
       show("Your picks did not go through (" + err.message + "). Please try again or email them to the commissioner.", false);
