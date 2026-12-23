@@ -31,6 +31,10 @@
   .dead { font-weight:600; }
   .alive { color:#4b524c; }
   .badge { display:inline-block; font-size:.85rem; font-weight:600; background:var(--ink); color:var(--slab); border-radius:3px; padding:0 .4rem; margin-left:.3rem; }
+  .banner { background:var(--ink); color:var(--slab); border-radius:6px; padding:.8rem 1rem; margin:1rem 0 0; }
+  td.cat { font-weight:600; }
+  td.pts small { display:block; font:600 .85rem var(--body); }
+  [hidden] { display:none; }
   .empty { padding:1rem; color:#4b524c; }
   .site-nav { background:#1d2126; }
   .site-nav ul { display:flex; flex-wrap:wrap; gap:.3rem 1.4rem; list-style:none; margin:0 auto; max-width:900px; padding:.75rem 1.25rem; }
@@ -51,7 +55,7 @@
       <li><a href="BucketKickers2027-Scoreboard.html" aria-current="page">Scoreboard</a></li>
     </ul>
   </nav>
-<main>
+<main id="live">
   <h1>Bucket Kickers 2027</h1>
   <p class="hint" id="updated"></p>
 
@@ -71,10 +75,29 @@
   </table></div>
   <p class="hint" style="margin-top:.75rem">Youngest Casualty, Oldest Casualty and Last Gasp go to the current leader and can change until the year ends. If the top spot is tied, everyone tied gets the bonus.</p>
 </main>
+<main id="demo" hidden>
+  <h1>Bucket Kickers 2027</h1>
+  <p class="banner">Placeholder scoreboard until picks lock. Every person below really died in 2026, so none of it counts toward 2027. It shows how picks, ages and bonuses get scored.</p>
+
+  <h2>One famous 2026 death per category</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Category</th><th>Pick</th><th>Born</th><th>Died</th><th class="num">Age</th><th class="num">Points</th></tr></thead>
+    <tbody id="ex-rows"></tbody>
+  </table></div>
+
+  <h2>Example player total</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Player</th><th class="num">Deaths</th><th class="num">Bonus</th><th class="num">Points</th></tr></thead>
+    <tbody id="ex-total"></tbody>
+  </table></div>
+  <p class="hint" style="margin-top:.75rem">Bonuses are worked out from this example's seven deaths only. In the real game they cover everyone's picks, and Youngest, Oldest and Last Gasp can change until the year ends. Ties share the bonus.</p>
+</main>
 
 <script src="picks-2027.js"></script>
 <script>
 // ---- Edit the date and the deaths list as the year goes on ----
+// Placeholder mode: shows a demo with real 2026 deaths. Set to false once picks lock and picks-2027.js is uploaded.
+const SHOW_EXAMPLE = true;
 const UPDATED = "2027-01-01";
 
 // Players and their picks come from picks-2027.js, which you upload once picks are locked.
@@ -120,7 +143,9 @@ function score(pick) {
   if (d.age !== null && d.age === oldest) badges.push("Oldest Casualty");
   if (d.born && nearBirthday(d.born, d.died)) badges.push("Birthday Boy/Girl");
   if (d.age !== null && d.age < 40) badges.push("Gone Too Soon");
-  return { d, badges, pts: 1 + badges.length, bonus: badges.length };
+  // A pick who dies over age 100 earns half a point for the death. Bonuses are still +1 each.
+  const base = (d.age !== null && d.age > 100) ? 0.5 : 1;
+  return { d, badges, base, pts: base + badges.length, bonus: badges.length };
 }
 
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -130,7 +155,8 @@ const results = PLAYERS.map(p => {
   const scored = p.picks.map(pk => ({ pick: pk, s: score(pk) }));
   const deaths = scored.filter(x => x.s).length;
   const bonus = scored.reduce((n, x) => n + (x.s ? x.s.bonus : 0), 0);
-  return { name: p.name, scored, deaths, bonus, pts: deaths + bonus };
+  const pts = scored.reduce((n, x) => n + (x.s ? x.s.pts : 0), 0);
+  return { name: p.name, scored, deaths, bonus, pts };
 }).sort((a, b) => b.pts - a.pts || b.deaths - a.deaths || a.name.localeCompare(b.name));
 
 $u = document.getElementById("updated");
@@ -154,6 +180,7 @@ results.forEach(r => {
     if (x.s) {
       li.appendChild(el("span", x.pick.name, "dead"));
       li.appendChild(document.createTextNode(" died " + new Date(utc(x.s.d.died)).toLocaleDateString([], { dateStyle: "medium", timeZone: "UTC" }) + ", " + x.s.pts + (x.s.pts === 1 ? " point" : " points")));
+      if (x.s.base === 0.5) li.appendChild(el("span", "Over 100: half point", "badge"));
       x.s.badges.forEach(b => li.appendChild(el("span", b, "badge")));
     } else {
       li.appendChild(el("span", x.pick.name + " (" + x.pick.cat + "): still alive", "alive"));
@@ -176,6 +203,62 @@ PLAYERS.forEach(p => p.picks.forEach(pk => { (pickedBy[key(pk.name)] = pickedBy[
   ]));
 });
 if (!DEATHS.length) { const t = el("td", "No deaths yet. Give it time."); t.colSpan = 4; t.className = "empty"; dt.appendChild(row([t])); }
+
+if (SHOW_EXAMPLE) {
+  document.getElementById("live").hidden = true;
+  document.getElementById("demo").hidden = false;
+  (function () {
+
+const EX_DEATHS = [
+  { cat: "Hollywood Heavyweights",              name: "Michael Caine",     born: "1933-03-14", died: "2026-12-01" },
+  { cat: "Hall of Famers (or Hall of Lamers)",  name: "Mike Ditka",        born: "1939-10-18", died: "2026-10-09" },
+  { cat: "Never Elected Again",                 name: "Ali Khamenei",      born: "1939-04-19", died: "2026-02-28" },
+  { cat: "Bye Bye Billionaire",                 name: "Warren Buffett",    born: "1930-08-30", died: "2026-12-01" },
+  { cat: "Reality Check",                       name: "Tyler Duckworth",   born: "1982-03-08", died: "2026-08-11" },
+  { cat: "Wild Cards",                          name: "Dolly Parton",      born: "1946-01-19", died: "2026-08-25" },
+  { cat: "Nepo Baby",                           name: "Presley Gerber",    born: "1999-07-02", died: "2026-09-20" }
+];
+const fmt = s => new Date(utc(s)).toLocaleDateString([], { dateStyle: "medium", timeZone: "UTC" });
+
+EX_DEATHS.forEach(d => d.age = ageAt(d.born, d.died));
+const first = Math.min(...EX_DEATHS.map(d => utc(d.died))), last = Math.max(...EX_DEATHS.map(d => utc(d.died)));
+const youngest = Math.min(...EX_DEATHS.map(d => d.age)), oldest = Math.max(...EX_DEATHS.map(d => d.age));
+
+let totalPts = 0, totalBonus = 0;
+const body = document.getElementById("ex-rows");
+EX_DEATHS.forEach(d => {
+  const badges = [];
+  if (utc(d.died) === first) badges.push("First Blood");
+  if (utc(d.died) === last) badges.push("Last Gasp");
+  if (d.age === youngest) badges.push("Youngest Casualty");
+  if (d.age === oldest) badges.push("Oldest Casualty");
+  if (nearBirthday(d.born, d.died)) badges.push("Birthday Boy/Girl");
+  if (d.age < 40) badges.push("Gone Too Soon");
+  const base = d.age > 100 ? 0.5 : 1;
+  const pts = base + badges.length;
+  totalPts += pts; totalBonus += badges.length;
+  const tr = document.createElement("tr");
+  tr.appendChild(el("td", d.cat, "cat"));
+  const who = el("td", d.name, "who dead");
+  badges.forEach(b => who.appendChild(el("span", b, "badge")));
+  tr.appendChild(who);
+  tr.appendChild(el("td", fmt(d.born)));
+  tr.appendChild(el("td", fmt(d.died)));
+  tr.appendChild(el("td", String(d.age), "num"));
+  const p = el("td", String(pts), "num pts");
+  if (badges.length) p.appendChild(el("small", "1 + " + badges.length + " bonus"));
+  tr.appendChild(p);
+  body.appendChild(tr);
+});
+const t = document.createElement("tr");
+t.appendChild(el("td", "Example Player"));
+t.appendChild(el("td", String(EX_DEATHS.length), "num"));
+t.appendChild(el("td", String(totalBonus), "num"));
+t.appendChild(el("td", String(totalPts), "num pts"));
+document.getElementById("ex-total").appendChild(t);
+
+  })();
+}
 </script>
 </body>
 </html>
